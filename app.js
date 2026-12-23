@@ -960,7 +960,12 @@ var STR = {
     live: "Live preview — download size", downloaded: "Downloaded", failed: "Download failed, please try again.",
     copied: "✓ Copied!", shared: "Shared!", shareNo: "Sharing is not supported here — download the card instead.",
     yourName: "Your Name", yourPhoto: "Your Photo", ageBadge: function (n) { return n + " Birthday"; },
-    allCats: "All Card Categories", searchPh: "Search designs..." },
+    allCats: "All Card Categories", searchPh: "Search designs...",
+    dlGif: "Download GIF", secName: "1. Name & message", secStyle: "2. Style & size",
+    secPhoto: "3. Photo", secExtra: "4. Stickers & background",
+    secDownload: "5. Download your card", secShare: "6. Share with friends",
+    downloadHint: "Free download — no watermark.", shareHint: "Send this card page to friends:",
+    tapDesign: "Tap a design to make your card", featured: "Popular designs" },
   bn: { name: "১. নাম লিখুন", namePh: "যেমন: আয়েশা", from: "প্রেরক — আপনার নাম (ঐচ্ছিক)", age: "বয়স (ঐচ্ছিক)",
     format: "সাইজ", message: "বার্তা", messagePh: "আপনার শুভেচ্ছা লিখুন...", presets: "তৈরি শুভেচ্ছা (একটিতে ট্যাপ করুন)",
     font: "ফন্ট স্টাইল", colour: "লেখার রং", photo: "ছবি", optional: "(ঐচ্ছিক)", showFrame: "ছবির ফ্রেম দেখান",
@@ -973,7 +978,12 @@ var STR = {
     live: "লাইভ প্রিভিউ — ডাউনলোড সাইজ", downloaded: "ডাউনলোড হয়েছে", failed: "ডাউনলোড ব্যর্থ, আবার চেষ্টা করুন।",
     copied: "✓ কপি হয়েছে!", shared: "শেয়ার হয়েছে!", shareNo: "এখানে শেয়ার সাপোর্ট করে না — কার্ড ডাউনলোড করুন।",
     yourName: "আপনার নাম", yourPhoto: "আপনার ছবি", ageBadge: function (n) { return n + "তম জন্মদিন"; },
-    allCats: "সব কার্ডের ক্যাটাগরি", searchPh: "ডিজাইন খুঁজুন..." }
+    allCats: "সব কার্ডের ক্যাটাগরি", searchPh: "ডিজাইন খুঁজুন...",
+    dlGif: "GIF ডাউনলোড", secName: "১. নাম ও বার্তা", secStyle: "২. স্টাইল ও সাইজ",
+    secPhoto: "৩. ছবি", secExtra: "৪. স্টিকার ও ব্যাকগ্রাউন্ড",
+    secDownload: "৫. কার্ড ডাউনলোড করুন", secShare: "৬. বন্ধুদের শেয়ার করুন",
+    downloadHint: "ফ্রি ডাউনলোড — কোনো ওয়াটারমার্ক নেই।", shareHint: "বন্ধুদের এই কার্ডের পেজ পাঠান:",
+    tapDesign: "কার্ড বানাতে একটি ডিজাইনে ট্যাপ করুন", featured: "জনপ্রিয় ডিজাইন" }
 };
 var S = STR[lang] || STR.en;
 var FORMATS = [
@@ -984,6 +994,35 @@ var FORMATS = [
 var STICKERS = ["❤️", "🎂", "🎈", "🌹", "✨", "🎉", "🌙", "⭐", "💖", "🎁", "🌸", "🕯️"];
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function asset(p) { return (/\.(jpg|jpeg|png|webp)$/i.test(p) ? IMG : ASSET) + "/" + p; }
+/* Each design once: drop templates whose background already appeared. */
+function dedupeBg(list) {
+  var seen = {}, out = [];
+  list.forEach(function (t) { if (!seen[t.bg]) { seen[t.bg] = 1; out.push(t); } });
+  return out;
+}
+var GROUPS = { "love-letter": "love", "love-quotes": "love", "miss-you": "love",
+  "thank-you": "thank-you-sorry", "sorry": "thank-you-sorry",
+  "mothers-day": "parents-day", "fathers-day": "parents-day",
+  "congratulations": "celebration", "wedding": "celebration",
+  "get-well-soon": "celebration", "eid-mubarak": "eid-ramadan",
+  "ramadan-mubarak": "eid-ramadan" };
+function catHref(slug) {
+  return slug.indexOf("birthday-") === 0 ? "/p/happy-birthday.html?c=" + slug
+    : GROUPS[slug] ? "/p/" + GROUPS[slug] + ".html?c=" + slug
+    : "/p/" + slug + ".html";
+}
+function thumbCard(t) {
+  var a = el("a", "bw-thumb"); a.href = "/p/editor.html?t=" + encodeURIComponent(t.slug);
+  a.title = t.title + " — " + S.makeCard;
+  var img = el("img"); img.loading = "lazy"; img.decoding = "async";
+  img.src = asset(t.bg); img.alt = t.title;
+  a.appendChild(img);
+  var cap = el("span", "bw-thumb-cap");
+  cap.appendChild(el("span", "bw-thumb-title", t.title));
+  cap.appendChild(el("span", "bw-thumb-cta", "✎ " + S.makeCard));
+  a.appendChild(cap);
+  return a;
+}
 var dataPromise = null;
 function loadData() {
   if (!dataPromise) dataPromise = fetch(asset("data.json")).then(function (r) { return r.json(); });
@@ -999,30 +1038,70 @@ document.querySelectorAll("[data-bw-lang]").forEach(function (b) {
   });
 });
 
+/* ---- Page fallback injection (blank-page fix) ---- */
+var PAGE_CATS = {
+  "happy-birthday": "happy-birthday,birthday-cake-with-name,birthday-wishes-with-photo,birthday-quotes,birthday-for-sister,birthday-for-wife,birthday-for-kids",
+  "anniversary": "anniversary", "celebration": "congratulations,wedding,get-well-soon",
+  "eid-ramadan": "eid-mubarak,ramadan-mubarak", "good-morning": "good-morning",
+  "good-night": "good-night", "happy-new-year-2027": "happy-new-year-2027",
+  "islamic-quotes": "islamic-quotes", "jummah-mubarak": "jummah-mubarak",
+  "love": "love-letter,love-quotes,miss-you", "merry-christmas": "merry-christmas",
+  "parents-day": "mothers-day,fathers-day", "thank-you-sorry": "thank-you,sorry",
+  "valentines-day": "valentines-day" };
+(function injectPageTool() {
+  var m = location.pathname.match(/\/p\/([a-z0-9-]+)\.html$/i);
+  if (!m) return;
+  var slug = m[1].toLowerCase();
+  var wrap = document.querySelector(".bw-wrap") || document.body;
+  if (slug === "editor" && !document.getElementById("bw-editor")) {
+    var ed = el("div"); ed.id = "bw-editor"; wrap.appendChild(ed);
+  } else if (PAGE_CATS[slug] && !document.getElementById("bw-gallery")) {
+    var box = el("section", "bw-page-tool");
+    box.appendChild(el("p", "bw-gallery-hint", S.tapDesign + " · " +
+      (lang === "bn" ? "Tap a design to make your card" : "কার্ড বানাতে ডিজাইনে ট্যাপ করুন")));
+    var g = el("div"); g.id = "bw-gallery";
+    g.setAttribute("data-categories", PAGE_CATS[slug]);
+    box.appendChild(g); wrap.appendChild(box);
+  }
+})();
+
 /* ---- Category grid ---- */
 var catsEl = document.getElementById("bw-cats");
 if (catsEl) loadData().then(function (d) {
+  var usedBg = {};
   d.categories.forEach(function (c) {
-    var first = d.templates.find(function (t) { return t.categories.indexOf(c.slug) >= 0; });
-    var a = el("a", "bw-cat-card");
-    var GROUPS = { "love-letter": "love", "love-quotes": "love", "miss-you": "love",
-      "thank-you": "thank-you-sorry", "sorry": "thank-you-sorry",
-      "mothers-day": "parents-day", "fathers-day": "parents-day",
-      "congratulations": "celebration", "wedding": "celebration",
-      "get-well-soon": "celebration", "eid-mubarak": "eid-ramadan",
-      "ramadan-mubarak": "eid-ramadan" };
-    a.href = c.slug.indexOf("birthday-") === 0
-      ? "/p/happy-birthday.html?c=" + c.slug
-      : GROUPS[c.slug] ? "/p/" + GROUPS[c.slug] + ".html?c=" + c.slug
-      : "/p/" + c.slug + ".html";
+    var inCat = dedupeBg(d.templates.filter(function (t) {
+      return t.categories.indexOf(c.slug) >= 0; }));
+    var first = inCat.find(function (t) { return !usedBg[t.bg]; }) || inCat[0];
+    if (first) usedBg[first.bg] = 1;
+    var a = el("a", "bw-cat-card"); a.href = catHref(c.slug);
     var img = el("img"); img.loading = "lazy"; img.decoding = "async";
     img.src = first ? asset(first.bg) : asset("logo.jpg"); img.alt = catLabel(c);
     a.appendChild(img);
     var body = el("div", "bw-cat-body");
-    body.appendChild(el("strong", null, catLabel(c)));
-    body.appendChild(el("span", null, c.count + " " + S.designs));
+    body.appendChild(el("strong", null, c.label));
+    body.appendChild(el("span", "bw-cat-bn", c.labelBn));
+    body.appendChild(el("span", "bw-cat-count", inCat.length + " " + S.designs + " →"));
     a.appendChild(body); catsEl.appendChild(a);
   });
+});
+
+/* ---- Homepage featured designs (small 2-col grid, each design once) ---- */
+var featEl = document.getElementById("bw-featured");
+if (featEl) loadData().then(function (d) {
+  var picks = [], seen = {};
+  ["happy-birthday", "birthday-cake-with-name", "merry-christmas",
+   "happy-new-year-2027", "eid-mubarak", "good-morning", "love-quotes",
+   "jummah-mubarak", "anniversary", "valentines-day", "good-night",
+   "birthday-for-kids"].forEach(function (slug) {
+    var t = d.templates.find(function (x) {
+      return x.categories.indexOf(slug) >= 0 && !seen[x.bg]; });
+    if (t) { seen[t.bg] = 1; picks.push(t); }
+  });
+  dedupeBg(d.templates).forEach(function (t) {
+    if (picks.length < 12 && !seen[t.bg]) { seen[t.bg] = 1; picks.push(t); }
+  });
+  picks.slice(0, 12).forEach(function (t) { featEl.appendChild(thumbCard(t)); });
 });
 
 /* ---- Gallery (Load More 24) ---- */
@@ -1033,7 +1112,7 @@ if (galEl) loadData().then(function (d) {
   var list = [], shown = 0, grid = el("div", "bw-grid"),
     more = el("button", "bw-btn bw-btn-more", S.loadMore);
   function setList(slug) {
-    list = d.templates.filter(function (t) { return t.categories.indexOf(slug) >= 0; });
+    list = dedupeBg(d.templates.filter(function (t) { return t.categories.indexOf(slug) >= 0; }));
     shown = 0; grid.innerHTML = ""; renderMore();
   }
   if (slugs.length > 1) {
@@ -1053,20 +1132,18 @@ if (galEl) loadData().then(function (d) {
   }
   more.type = "button";
   function renderMore() {
-    list.slice(shown, shown + 24).forEach(function (t) {
-      var a = el("a", "bw-thumb"); a.href = "/p/editor.html?t=" + encodeURIComponent(t.slug);
-      a.title = t.title + " — " + S.makeCard;
-      var img = el("img"); img.loading = "lazy"; img.decoding = "async";
-      img.src = asset(t.bg); img.alt = t.title;
-      a.appendChild(img); grid.appendChild(a);
-    });
+    list.slice(shown, shown + 24).forEach(function (t) { grid.appendChild(thumbCard(t)); });
     shown = Math.min(shown + 24, list.length);
     more.style.display = shown >= list.length ? "none" : "";
   }
   more.addEventListener("click", renderMore);
+  galEl.insertBefore(el("p", "bw-gallery-hint", S.tapDesign), galEl.firstChild);
   galEl.appendChild(grid); galEl.appendChild(more);
   var want = new URLSearchParams(location.search).get("c");
-  setList(want && slugs.indexOf(want) >= 0 ? want : slugs[0]);
+  var start = want && slugs.indexOf(want) >= 0 ? want : slugs[0];
+  if (slugs.length > 1) galEl.querySelectorAll(".bw-chip").forEach(function (b, i) {
+    b.classList.toggle("bw-chip-active", slugs[i] === start); });
+  setList(start);
 });
 
 /* ---- Editor ---- */
@@ -1095,17 +1172,24 @@ function initEditor(d) {
   var form = el("form", "bw-controls"); form.addEventListener("submit", function (e) { e.preventDefault(); });
   wrap.appendChild(prev); wrap.appendChild(form); edEl.appendChild(wrap);
 
+  var curSec = form;
+  function section(title) {
+    var sec = el("section", "bw-sec-card");
+    sec.appendChild(el("h3", "bw-sec-title", title));
+    form.appendChild(sec); curSec = sec; return sec;
+  }
   function field(labelText, input) {
     var l = el("label", "bw-field"); l.appendChild(el("span", null, labelText));
-    l.appendChild(input); form.appendChild(l); return input;
+    l.appendChild(input); curSec.appendChild(l); return input;
   }
+  section(S.secName);
   function textInput(ph, max, on) {
     var i = el("input"); i.type = "text"; i.placeholder = ph; i.maxLength = max; i.autocomplete = "off";
     i.addEventListener("input", function () { on(i.value); draw(); }); return i;
   }
   field(S.name, textInput(S.namePh, 40, function (v) { state.name = v; }));
   field(S.from, textInput(S.namePh, 40, function (v) { state.fromName = v; }));
-  var row = el("div", "bw-row"); form.appendChild(row);
+  var row = el("div", "bw-row"); curSec.appendChild(row);
   if (!t.occasion) {
     var ageL = el("label", "bw-field"); ageL.appendChild(el("span", null, S.age));
     var ageI = el("input"); ageI.inputMode = "numeric"; ageI.placeholder = "25";
@@ -1129,7 +1213,7 @@ function initEditor(d) {
 
   function chipGroup(labelText, items, isActive, onPick, styleFn) {
     var fs = el("fieldset", "bw-field"); fs.appendChild(el("legend", null, labelText));
-    var cr = el("div", "bw-chips"); fs.appendChild(cr); form.appendChild(fs);
+    var cr = el("div", "bw-chips"); fs.appendChild(cr); curSec.appendChild(fs);
     items.forEach(function (item) {
       var b = el("button", "bw-chip" + (isActive(item) ? " bw-chip-active" : ""), item.label);
       b.type = "button"; if (styleFn) styleFn(b, item);
@@ -1145,6 +1229,7 @@ function initEditor(d) {
   chipGroup(S.presets, presets.map(function (p) { return { label: p, value: p }; }),
     function () { return false; },
     function (item) { state.message = item.value; msg.value = item.value; });
+  section(S.secStyle);
   chipGroup(S.font, fontList, function (f) { return f === state.font; },
     function (f) { state.font = f; },
     function (b, f) { b.style.fontFamily = f.stack; });
@@ -1158,13 +1243,14 @@ function initEditor(d) {
     });
 
   /* Photo */
+  section(S.secPhoto);
   var photoFs = el("fieldset", "bw-field");
   photoFs.appendChild(el("legend", null, S.photo + (t.photo ? "" : " " + S.optional)));
   var checkL = el("label", "bw-check");
   var check = el("input"); check.type = "checkbox"; check.checked = state.usePhoto;
   checkL.appendChild(check); checkL.appendChild(document.createTextNode(" " + S.showFrame));
   photoFs.appendChild(checkL);
-  var photoBody = el("div"); photoFs.appendChild(photoBody); form.appendChild(photoFs);
+  var photoBody = el("div"); photoFs.appendChild(photoBody); curSec.appendChild(photoFs);
   var shapes = [["round", "⭕ Round"], ["square", "⬛ Square"], ["rounded", "▢ Rounded"], ["heart", "💖 Heart"], ["arch", "🏛️ Arch"]];
   var shapeRow = el("div", "bw-chips");
   shapes.forEach(function (sh) {
@@ -1209,6 +1295,7 @@ function initEditor(d) {
     });
   });
 
+  section(S.secExtra);
   chipGroup(S.stickers, STICKERS.map(function (s) { return { label: s, value: s }; }),
     function () { return false; },
     function (item) {
@@ -1233,7 +1320,7 @@ function initEditor(d) {
     });
   });
   bgFs.appendChild(bgFile); bgFs.appendChild(bgBtn); bgFs.appendChild(bgReset);
-  bgFs.appendChild(el("p", "bw-hint", S.photoNote)); form.appendChild(bgFs);
+  bgFs.appendChild(el("p", "bw-hint", S.photoNote)); curSec.appendChild(bgFs);
 
   var status = el("p", "bw-status"); status.setAttribute("role", "status");
   function setStatus(m) { status.textContent = m; }
@@ -1332,35 +1419,55 @@ function initEditor(d) {
       setStatus(S.shareNo);
     }).catch(function (e) { if (e.name !== "AbortError") setStatus(S.shareNo); });
   }
-  function btnRow(buttons) {
-    var r = el("div", "bw-btn-row");
+  function btnRow(buttons, cls) {
+    var r = el("div", "bw-btn-row" + (cls ? " " + cls : ""));
     buttons.forEach(function (b) { r.appendChild(b); });
-    form.appendChild(r); return r;
+    curSec.appendChild(r); return r;
   }
-  function actionBtn(label, cls, fn) {
-    var b = el("button", "bw-btn " + cls, label); b.type = "button";
+  var ICONS = {
+    download: "M12 3v10.6l3.6-3.6L17 11.4l-5 5-5-5 1.4-1.4L12 13.6V3h0zm-7 15h14v3H5v-3z",
+    copy: "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z",
+    share: "M18 16.1c-.8 0-1.5.3-2 .8L8.9 12.7a3.3 3.3 0 0 0 0-1.4l7-4.1c.6.5 1.3.8 2.1.8a3.5 3.5 0 1 0-3.5-3.5c0 .3 0 .5.1.8L8 9.4a3.5 3.5 0 1 0 0 5.2l7.1 4.2c-.1.2-.1.5-.1.7a3.5 3.5 0 1 0 3-3.4z",
+    facebook: "M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z",
+    whatsapp: "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.034 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.435-4.437 9.889-9.885 9.889m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413",
+    x: "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
+    pinterest: "M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z" };
+  function icon(name) {
+    return '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>';
+  }
+  function actionBtn(label, cls, fn, iconName) {
+    var b = el("button", "bw-btn " + cls); b.type = "button";
+    b.innerHTML = iconName ? icon(iconName) : "";
+    b.appendChild(el("span", null, label));
     b.addEventListener("click", fn); return b;
   }
-  btnRow([actionBtn(S.dlJpg, "bw-btn-magenta", function () { download("image/jpeg"); }),
-          actionBtn(S.dlPng, "bw-btn-violet", function () { download("image/png"); }),
-          actionBtn("GIF ✨", "bw-btn-gold", downloadGif)]);
-  btnRow([actionBtn(S.copyWishes, "bw-btn-outline", function () { copyText(wishesText()); }),
-          actionBtn(S.copyLink, "bw-btn-outline", function () { copyText(location.href); }),
-          actionBtn(S.share, "bw-btn-outline", share)]);
+  section(S.secDownload);
+  curSec.appendChild(el("p", "bw-hint", S.downloadHint));
+  btnRow([actionBtn(S.dlJpg, "bw-btn-magenta bw-btn-big", function () { download("image/jpeg"); }, "download"),
+          actionBtn(S.dlPng, "bw-btn-violet bw-btn-big", function () { download("image/png"); }, "download"),
+          actionBtn(S.dlGif, "bw-btn-gold bw-btn-big", downloadGif, "download")], "bw-dl-row");
+  section(S.secShare);
+  curSec.appendChild(el("p", "bw-hint", S.shareHint));
+  btnRow([actionBtn(S.copyWishes, "bw-btn-outline", function () { copyText(wishesText()); }, "copy"),
+          actionBtn(S.copyLink, "bw-btn-outline", function () { copyText(location.href); }, "copy"),
+          actionBtn(S.share, "bw-btn-outline", share, "share")], "bw-share-row");
   var pageUrl = encodeURIComponent(location.href);
   var shareText = encodeURIComponent(greeting + "! " + location.href);
-  var social = el("div", "bw-btn-row");
-  [["WhatsApp", "https://wa.me/?text=" + shareText],
-   ["Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + pageUrl],
-   ["X", "https://twitter.com/intent/tweet?text=" + shareText],
-   ["Pinterest", "https://pinterest.com/pin/create/button/?url=" + pageUrl +
+  var social = el("div", "bw-share-grid");
+  [["WhatsApp", "whatsapp", "bw-share-wa", "https://wa.me/?text=" + shareText],
+   ["Facebook", "facebook", "bw-share-fb", "https://www.facebook.com/sharer/sharer.php?u=" + pageUrl],
+   ["X", "x", "bw-share-x", "https://twitter.com/intent/tweet?text=" + shareText],
+   ["Pinterest", "pinterest", "bw-share-pin", "https://pinterest.com/pin/create/button/?url=" + pageUrl +
      "&description=" + encodeURIComponent(t.title)]].forEach(function (s) {
-    var a = el("a", "bw-btn bw-btn-outline", s[0]);
-    a.href = s[1]; a.target = "_blank"; a.rel = "noopener noreferrer";
+    var a = el("a", "bw-btn bw-share-btn " + s[2]);
+    a.innerHTML = icon(s[1]);
+    a.appendChild(el("span", null, s[0]));
+    a.href = s[3]; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.setAttribute("aria-label", "Share on " + s[0]);
     social.appendChild(a);
   });
-  form.appendChild(social);
-  form.appendChild(status);
+  curSec.appendChild(social);
+  curSec.appendChild(status);
 }
 
 })();
