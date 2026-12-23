@@ -945,6 +945,7 @@ function encodeGif(frames, delayMs = 90) {
 /* ---- Vanilla app: category grid, gallery (Load More 24), editor. EN/BN. ---- */
 var BW = window.BW || {};
 var ASSET = (BW.assetBase || "").replace(/\/$/, "");
+var IMG = (BW.imgBase || BW.assetBase || "").replace(/\/$/, "");
 var lang = BW.lang || localStorage.getItem("bw-lang") || "en";
 var STR = {
   en: { name: "1. Write the name", namePh: "e.g. Ayesha", from: "From — your name (optional)", age: "Age (optional)",
@@ -982,7 +983,7 @@ var FORMATS = [
   { id: "whatsapp", label: "WhatsApp Status 1080×1920", w: 1080, h: 1920 }];
 var STICKERS = ["❤️", "🎂", "🎈", "🌹", "✨", "🎉", "🌙", "⭐", "💖", "🎁", "🌸", "🕯️"];
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-function asset(p) { return ASSET + "/" + p; }
+function asset(p) { return (/\.(jpg|jpeg|png|webp)$/i.test(p) ? IMG : ASSET) + "/" + p; }
 var dataPromise = null;
 function loadData() {
   if (!dataPromise) dataPromise = fetch(asset("data.json")).then(function (r) { return r.json(); });
