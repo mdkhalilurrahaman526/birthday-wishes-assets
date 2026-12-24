@@ -1147,6 +1147,20 @@ var FORMATS = [
   { id: "whatsapp", label: "WhatsApp Status 1080×1920", w: 1080, h: 1920 }];
 var STICKERS = ["❤️", "🎂", "🎈", "🌹", "✨", "🎉", "🌙", "⭐", "💖", "🎁", "🌸", "🕯️"];
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+/* Adcash pop on editor action buttons (download/copy/share), once per
+   session. Fired after the action starts; never blocks it. If aclib has
+   not loaded yet the flag is left unset so a later click can still fire. */
+function adPopOnce() {
+  try { if (sessionStorage.getItem("bw-ad-pop")) return; } catch (e) {}
+  if (!window.aclib || !aclib.runPop) return;
+  try { sessionStorage.setItem("bw-ad-pop", "1"); } catch (e) {}
+  setTimeout(function () {
+    try { if (window.aclib && aclib.runPop) aclib.runPop({ zoneId: "12593834" }); } catch (e) {}
+  }, 0);
+}
+function withAdPop(fn) {
+  return function () { var r = fn.apply(this, arguments); adPopOnce(); return r; };
+}
 function asset(p) { return (/\.(jpg|jpeg|png|webp)$/i.test(p) ? IMG : ASSET) + "/" + p; }
 /* Each design once: drop templates whose background already appeared. */
 function dedupeBg(list) {
@@ -1633,14 +1647,14 @@ function initEditor(d) {
   }
   section(S.secDownload);
   curSec.appendChild(el("p", "bw-hint", S.downloadHint));
-  btnRow([actionBtn(S.dlJpg, "bw-btn-magenta bw-btn-big", function () { download("image/jpeg"); }, "download"),
-          actionBtn(S.dlPng, "bw-btn-violet bw-btn-big", function () { download("image/png"); }, "download"),
-          actionBtn(S.dlGif, "bw-btn-gold bw-btn-big", downloadGif, "download")], "bw-dl-row");
+  btnRow([actionBtn(S.dlJpg, "bw-btn-magenta bw-btn-big", withAdPop(function () { download("image/jpeg"); }), "download"),
+          actionBtn(S.dlPng, "bw-btn-violet bw-btn-big", withAdPop(function () { download("image/png"); }), "download"),
+          actionBtn(S.dlGif, "bw-btn-gold bw-btn-big", withAdPop(downloadGif), "download")], "bw-dl-row");
   section(S.secShare);
   curSec.appendChild(el("p", "bw-hint", S.shareHint));
-  btnRow([actionBtn(S.copyWishes, "bw-btn-outline", function () { copyText(wishesText()); }, "copy"),
-          actionBtn(S.copyLink, "bw-btn-outline", function () { copyText(location.href); }, "copy"),
-          actionBtn(S.share, "bw-btn-outline", share, "share")], "bw-share-row");
+  btnRow([actionBtn(S.copyWishes, "bw-btn-outline", withAdPop(function () { copyText(wishesText()); }), "copy"),
+          actionBtn(S.copyLink, "bw-btn-outline", withAdPop(function () { copyText(location.href); }), "copy"),
+          actionBtn(S.share, "bw-btn-outline", withAdPop(share), "share")], "bw-share-row");
   var pageUrl = encodeURIComponent(location.href);
   var shareText = encodeURIComponent(greeting + "! " + location.href);
   var social = el("div", "bw-share-grid");
@@ -1654,6 +1668,7 @@ function initEditor(d) {
     a.appendChild(el("span", null, s[0]));
     a.href = s[3]; a.target = "_blank"; a.rel = "noopener noreferrer";
     a.setAttribute("aria-label", "Share on " + s[0]);
+    a.addEventListener("click", function () { adPopOnce(); });
     social.appendChild(a);
   });
   curSec.appendChild(social);
