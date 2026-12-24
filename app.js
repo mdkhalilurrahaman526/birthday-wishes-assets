@@ -33,16 +33,16 @@ const FONTS = [
 /** 10 Bengali font-pair presets (verified Google Fonts Bengali families). */
 const BN = (d, b) => ({ stack: `'${d}', 'Galada', ${SCRIPT_FALLBACK}`, subStack: `'${b}', ${SCRIPT_FALLBACK}` });
 const FONTS_BN = [
-    { id: "bn-galada-hind", label: "গালাদা + হিন্দ শিলিগুড়ি", weight: 400, subWeight: 600, ...BN("Galada", "Hind Siliguri") },
-    { id: "bn-baloo-hind", label: "বালু দা + হিন্দ শিলিগুড়ি", weight: 800, subWeight: 600, ...BN("Baloo Da 2", "Hind Siliguri") },
-    { id: "bn-serif-hind", label: "নোটো সেরিফ বাংলা + হিন্দ", weight: 800, subWeight: 600, ...BN("Noto Serif Bengali", "Hind Siliguri") },
-    { id: "bn-tiro-noto", label: "তিরো বাংলা + নোটো সানস", weight: 400, subWeight: 700, ...BN("Tiro Bangla", "Noto Sans Bengali") },
-    { id: "bn-atma-hind", label: "আত্মা + হিন্দ শিলিগুড়ি", weight: 700, subWeight: 600, ...BN("Atma", "Hind Siliguri") },
-    { id: "bn-mina-hind", label: "মিনা + হিন্দ শিলিগুড়ি", weight: 700, subWeight: 600, ...BN("Mina", "Hind Siliguri") },
+    { id: "bn-galada-hind", label: "গালাদা স্টাইল", weight: 400, subWeight: 600, ...BN("Galada", "Hind Siliguri") },
+    { id: "bn-baloo-hind", label: "বালু দা এক্সট্রাবোল্ড", weight: 800, subWeight: 600, ...BN("Baloo Da 2", "Hind Siliguri") },
+    { id: "bn-anek-hind", label: "অনেক বাংলা বোল্ড", weight: 800, subWeight: 600, ...BN("Anek Bangla", "Hind Siliguri") },
+    { id: "bn-serif-hind", label: "নোটো সেরিফ রাজকীয়", weight: 900, subWeight: 600, ...BN("Noto Serif Bengali", "Hind Siliguri") },
+    { id: "bn-atma-hind", label: "আত্মা হাতে-লেখা", weight: 700, subWeight: 600, ...BN("Atma", "Hind Siliguri") },
     { id: "bn-galada-baloo", label: "গালাদা + বালু দা", weight: 400, subWeight: 600, ...BN("Galada", "Baloo Da 2") },
-    { id: "bn-serif-baloo", label: "নোটো সেরিফ + বালু দা", weight: 800, subWeight: 600, ...BN("Noto Serif Bengali", "Baloo Da 2") },
+    { id: "bn-serif-baloo", label: "সেরিফ + বালু দা", weight: 900, subWeight: 600, ...BN("Noto Serif Bengali", "Baloo Da 2") },
+    { id: "bn-mina-hind", label: "মিনা মিষ্টি", weight: 700, subWeight: 600, ...BN("Mina", "Hind Siliguri") },
     { id: "bn-hind-bold", label: "হিন্দ শিলিগুড়ি বোল্ড", weight: 700, subWeight: 500, ...BN("Hind Siliguri", "Hind Siliguri") },
-    { id: "bn-tiro-atma", label: "তিরো বাংলা + আত্মা", weight: 400, subWeight: 600, ...BN("Tiro Bangla", "Atma") },
+    { id: "bn-tiro-noto", label: "তিরো বাংলা ক্লাসিক", weight: 400, subWeight: 700, ...BN("Tiro Bangla", "Noto Sans Bengali") },
 ];
 const TEXT_COLORS = ["", "#ffffff", "#1f2430", "#c2185b", "#6a1b9a", "#1565c0", "#00897b", "#e65100", "#b8860b"];
 /** Largest font size (<= start, >= min) at which `text` fits `maxWidth`. Pure logic, unit-testable with a stub ctx. */
@@ -485,36 +485,60 @@ function foilPattern(ctx, kind, seed) {
     }
     return ctx.createPattern(cv, "repeat") ?? "#c9971c";
 }
-function textTexture(ctx, chosen, t, part) {
+function textTexture(ctx, chosen, t, part, y = 0, size = 120) {
+    const g = ctx.createLinearGradient(0, y - size * 0.62, 0, y + size * 0.62);
     if (chosen) {
-        // Even a chosen colour renders as a rich gradient, never flat.
-        const g = ctx.createLinearGradient(0, 0, 0, 320);
-        g.addColorStop(0, shade(chosen, 55));
+        g.addColorStop(0, shade(chosen, 45));
         g.addColorStop(0.5, chosen);
-        g.addColorStop(1, shade(chosen, -45));
+        g.addColorStop(1, shade(chosen, -55));
         return g;
     }
-    if (t.dark)
-        return foilPattern(ctx, "gold-dark", t.seed);
-    return foilPattern(ctx, part === "name" ? "rose-deep" : "gold-badge", t.seed);
+    if (t.dark) {
+        if (part === "name") { // rose-gold on dark
+            g.addColorStop(0, "#ffe3ee");
+            g.addColorStop(0.45, "#f7a8c4");
+            g.addColorStop(0.75, "#e56aa0");
+            g.addColorStop(1, "#ffd9e8");
+        }
+        else { // bright gold on dark
+            g.addColorStop(0, "#fff6d5");
+            g.addColorStop(0.45, "#f6c453");
+            g.addColorStop(0.75, "#d9a92b");
+            g.addColorStop(1, "#ffe9a8");
+        }
+    }
+    else if (part === "name") { // deep rose -> magenta -> violet, high contrast on cream panel
+        g.addColorStop(0, "#e91e63");
+        g.addColorStop(0.5, "#ad1457");
+        g.addColorStop(1, "#6a1b9a");
+    }
+    else { // deep antique gold greeting on cream panel
+        g.addColorStop(0, "#b8860b");
+        g.addColorStop(0.5, "#8a5a12");
+        g.addColorStop(1, "#c9971c");
+    }
+    return g;
 }
 function premiumText(ctx, text, x, y, size, fill, u, dark) {
     ctx.save();
-    ctx.shadowColor = dark ? "rgba(0,0,0,0.65)" : "rgba(90,40,10,0.35)";
-    ctx.shadowBlur = 10 * u;
-    ctx.shadowOffsetY = 4 * u;
-    ctx.lineWidth = Math.max(1.5, size * 0.028);
-    ctx.strokeStyle = dark ? "rgba(60,35,0,0.55)" : "rgba(255,252,240,0.85)";
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+    // soft drop shadow
+    ctx.shadowColor = dark ? "rgba(0,0,0,0.7)" : "rgba(74,20,48,0.45)";
+    ctx.shadowBlur = 12 * u;
+    ctx.shadowOffsetY = 5 * u;
+    // dark outline (keeps letters readable on any background/panel)
+    ctx.lineWidth = Math.max(2.5, size * 0.055);
+    ctx.strokeStyle = dark ? "rgba(20,8,24,0.85)" : "rgba(58,16,40,0.78)";
+    ctx.strokeText(text, x, y);
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    // fine white rim inside the dark outline
+    ctx.lineWidth = Math.max(1.2, size * 0.022);
+    ctx.strokeStyle = dark ? "rgba(255,246,220,0.9)" : "rgba(255,252,246,0.95)";
     ctx.strokeText(text, x, y);
     ctx.fillStyle = fill;
     ctx.fillText(text, x, y);
-    // soft top highlight pass
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = -1.5 * u;
-    ctx.shadowColor = "rgba(255,255,255,0.35)";
-    ctx.globalAlpha = 0.35;
-    ctx.fillText(text, x, y);
-    ctx.globalAlpha = 1;
     ctx.restore();
 }
 function flourish(ctx, cx, y, wdt, color, u) {
@@ -574,9 +598,9 @@ function drawCard(ctx, w, h, t, o) {
     ctx.textBaseline = "middle";
     const greetingRaw = (o.greeting || "Happy Birthday").trim();
     const latinish = /^[\p{Script=Latin}\p{Script=Cyrillic}\s'’!-]+$/u.test(greetingRaw);
-    const greetStack = latinish ? o.font.stack : SCRIPT_FALLBACK;
+    const greetStack = (latinish || o.font.id.startsWith("bn-")) ? o.font.stack : SCRIPT_FALLBACK;
     const scripty = /script|calligraphy|romantic|great-vibes|parisienne|dancing|alex|sacramento/.test(o.font.id);
-    let greetSize = fitFontSize((s) => { ctx.font = `${o.font.weight} ${s}px ${greetStack}`; return ctx.measureText(greetingRaw).width; }, w * 0.80, (latinish ? (scripty ? 122 : 96) : 76) * u, 34 * u);
+    let greetSize = fitFontSize((s) => { ctx.font = `${o.font.weight} ${s}px ${greetStack}`; return ctx.measureText(greetingRaw).width; }, w * 0.80, (latinish || o.font.id.startsWith("bn-") ? (scripty ? 122 : 104) : 76) * u, 34 * u);
     let nameSize = fitFontSize((s) => { ctx.font = `${o.font.weight} ${s}px ${o.font.stack}`; return ctx.measureText(name).width; }, w * 0.80, (scripty ? 168 : 128) * u, 36 * u);
     const subStack = o.font.subStack ?? `'Poppins', ${SCRIPT_FALLBACK}`;
     const subWeight = o.font.subWeight ?? 500;
@@ -597,8 +621,8 @@ function drawCard(ctx, w, h, t, o) {
         if (msgLines.length > maxMsgLines)
             msgLines = msgLines.slice(0, maxMsgLines);
     }
-    const fromSize = fromText ? fitFontSize((s) => { ctx.font = `400 ${s}px 'Parisienne', 'Dancing Script', ${SCRIPT_FALLBACK}`; return ctx.measureText(fromText).width; }, w * 0.8, 72 * u, 32 * u) : 0;
-    const ageSize = ageText ? fitFontSize((s) => { ctx.font = `700 ${s}px 'Cinzel', 'Poppins', ${SCRIPT_FALLBACK}`; return ctx.measureText(ageText).width + 96 * u; }, w * 0.84, 46 * u, 26 * u) : 0;
+    const fromSize = fromText ? fitFontSize((s) => { ctx.font = `400 ${s}px 'Galada', 'Parisienne', 'Dancing Script', ${SCRIPT_FALLBACK}`; return ctx.measureText(fromText).width; }, w * 0.8, 72 * u, 32 * u) : 0;
+    const ageSize = ageText ? fitFontSize((s) => { ctx.font = `800 ${s}px 'Baloo Da 2', 'Cinzel', 'Poppins', 'Hind Siliguri', ${SCRIPT_FALLBACK}`; return ctx.measureText(ageText).width + 96 * u; }, w * 0.84, 46 * u, 26 * u) : 0;
     let padTop = 64 * u, padBottom = 58 * u;
     const greetH = greetSize * 1.12;
     const nameH = nameSize * 1.18;
@@ -712,8 +736,8 @@ function drawCard(ctx, w, h, t, o) {
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             const photoLabel = o.yourPhoto || "Your Photo";
-            const photoSize = fitFontSize((sz) => { ctx.font = `600 ${sz}px 'Poppins', ${SCRIPT_FALLBACK}`; return ctx.measureText(photoLabel).width; }, photoR * 1.7, 46 * u, 24 * u);
-            ctx.font = `600 ${photoSize}px 'Poppins', ${SCRIPT_FALLBACK}`;
+            const photoSize = fitFontSize((sz) => { ctx.font = `700 ${sz}px 'Baloo Da 2', 'Poppins', 'Hind Siliguri', ${SCRIPT_FALLBACK}`; return ctx.measureText(photoLabel).width; }, photoR * 1.7, 46 * u, 24 * u);
+            ctx.font = `700 ${photoSize}px 'Baloo Da 2', 'Poppins', 'Hind Siliguri', ${SCRIPT_FALLBACK}`;
             ctx.fillText(photoLabel, w / 2, photoCy);
         }
         ctx.restore();
@@ -726,14 +750,14 @@ function drawCard(ctx, w, h, t, o) {
         ctx.shadowOffsetY = 10 * u;
         const g = ctx.createLinearGradient(0, panelY, 0, panelY + panelH);
         if (t.dark) {
-            g.addColorStop(0, "rgba(16,12,28,0.62)");
-            g.addColorStop(0.5, "rgba(24,16,36,0.52)");
-            g.addColorStop(1, "rgba(10,8,20,0.60)");
+            g.addColorStop(0, "rgba(16,12,28,0.88)");
+            g.addColorStop(0.5, "rgba(24,16,36,0.84)");
+            g.addColorStop(1, "rgba(10,8,20,0.88)");
         }
         else {
-            g.addColorStop(0, "rgba(255,253,248,0.66)");
-            g.addColorStop(0.5, "rgba(255,248,238,0.52)");
-            g.addColorStop(1, "rgba(255,244,232,0.62)");
+            g.addColorStop(0, "rgba(255,253,248,0.94)");
+            g.addColorStop(0.5, "rgba(255,249,240,0.92)");
+            g.addColorStop(1, "rgba(255,244,232,0.94)");
         }
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -744,7 +768,7 @@ function drawCard(ctx, w, h, t, o) {
         ctx.beginPath();
         ctx.roundRect(panelX, panelY, panelW, panelH, 54 * u);
         ctx.clip();
-        ctx.globalAlpha = t.dark ? 0.12 : 0.07;
+        ctx.globalAlpha = t.dark ? 0.10 : 0.05;
         ctx.fillStyle = foilPattern(ctx, t.dark ? "gold-dark" : "rose-light", t.seed);
         ctx.fillRect(panelX, panelY, panelW, panelH);
         ctx.globalAlpha = 1;
@@ -767,24 +791,35 @@ function drawCard(ctx, w, h, t, o) {
     ctx.textBaseline = "middle";
     let cursor = panelY + padTop + greetSize * 0.56;
     ctx.font = `${o.font.weight} ${greetSize}px ${greetStack}`;
-    premiumText(ctx, greetingRaw, w / 2, cursor, greetSize, textTexture(ctx, o.textColor, t, "greeting"), u, t.dark);
+    premiumText(ctx, greetingRaw, w / 2, cursor, greetSize, textTexture(ctx, o.textColor, t, "greeting", cursor, greetSize), u, t.dark);
     cursor += greetSize * 0.56 + nameSize * 0.62;
     ctx.font = `${o.font.weight} ${nameSize}px ${o.font.stack}`;
-    premiumText(ctx, name, w / 2, cursor, nameSize, textTexture(ctx, o.textColor, t, "name"), u, t.dark);
+    premiumText(ctx, name, w / 2, cursor, nameSize, textTexture(ctx, o.textColor, t, "name", cursor, nameSize), u, t.dark);
     cursor += nameSize * 0.56 + 34 * u;
     flourish(ctx, w / 2, cursor, w * 0.21, o.textColor || (t.dark ? "#f6c453" : "#b8860b"), u);
     cursor += 40 * u;
     if (ageText) {
-        ctx.font = `700 ${ageSize}px 'Cinzel', 'Poppins', ${SCRIPT_FALLBACK}`;
+        ctx.font = `800 ${ageSize}px 'Baloo Da 2', 'Cinzel', 'Poppins', 'Hind Siliguri', ${SCRIPT_FALLBACK}`;
         const tw = ctx.measureText(ageText).width + 96 * u;
         ctx.save();
         ctx.shadowColor = "rgba(0,0,0,0.3)";
         ctx.shadowBlur = 16 * u;
         ctx.shadowOffsetY = 5 * u;
-        ctx.fillStyle = foilPattern(ctx, "gold-badge", t.seed + 5);
+        const bgGrad = ctx.createLinearGradient(0, cursor, 0, cursor + 84 * u);
+        bgGrad.addColorStop(0, "#ffe9a8");
+        bgGrad.addColorStop(0.5, "#f6c453");
+        bgGrad.addColorStop(1, "#c9971c");
+        ctx.fillStyle = bgGrad;
         ctx.beginPath();
         ctx.roundRect(w / 2 - tw / 2, cursor, tw, 84 * u, 42 * u);
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = "#8a5a12";
+        ctx.lineWidth = 3 * u;
+        ctx.beginPath();
+        ctx.roundRect(w / 2 - tw / 2, cursor, tw, 84 * u, 42 * u);
+        ctx.stroke();
         ctx.restore();
         ctx.fillStyle = "#3a2703";
         ctx.fillText(ageText, w / 2, cursor + 44 * u);
@@ -806,8 +841,8 @@ function drawCard(ctx, w, h, t, o) {
             mg.addColorStop(1, "#f3dfae");
         }
         else {
-            mg.addColorStop(0, p.ink);
-            mg.addColorStop(1, p.accent);
+            mg.addColorStop(0, "#40263a");
+            mg.addColorStop(1, "#6d214f");
         }
         ctx.fillStyle = mg;
         msgLines.forEach((line, i) => ctx.fillText(line, w / 2, cursor + mSize * 0.71 + i * mSize * 1.42));
@@ -816,8 +851,8 @@ function drawCard(ctx, w, h, t, o) {
     }
     if (fromText) {
         // Reserved signature line: always below message, inside panel.
-        ctx.font = `400 ${fromSize}px 'Parisienne', 'Dancing Script', ${SCRIPT_FALLBACK}`;
-        premiumText(ctx, fromText, w / 2, cursor + 26 * u + fromSize * 0.55, fromSize, textTexture(ctx, o.textColor, t, "greeting"), u, t.dark);
+        ctx.font = `400 ${fromSize}px 'Galada', 'Parisienne', 'Dancing Script', ${SCRIPT_FALLBACK}`;
+        premiumText(ctx, fromText, w / 2, cursor + 26 * u + fromSize * 0.55, fromSize, textTexture(ctx, o.textColor, t, "greeting", cursor + 26 * u + fromSize * 0.55, fromSize), u, t.dark);
     }
     if (o.stickers?.length) {
         const spots = [
@@ -855,8 +890,12 @@ function ordinalSuffix(n) {
 }
 
 
-/** Minimal client-side animated GIF encoder (GIF89a, 3-3-2 colour cube,
- *  LZW). No dependencies; used for the sparkle-animated card download. */
+/** Client-side animated GIF encoder (GIF89a, LZW, no dependencies).
+ *  Colour: median-cut 256-colour palette built from the actual frames +
+ *  Floyd–Steinberg dithering. (The old fixed 3-3-2 cube — 8 red / 8 green /
+ *  4 blue levels, no dithering — posterised photos into a pink wash.) */
+
+
 
 
 function lzwEncode(indices, minCodeSize) {
@@ -881,7 +920,7 @@ function lzwEncode(indices, minCodeSize) {
     let prefix = indices[0];
     for (let i = 1; i < indices.length; i++) {
         const k = indices[i];
-        const key = prefix + "," + k;
+        const key = (prefix << 8) | k;
         const existing = dict.get(key);
         if (existing !== undefined) {
             prefix = existing;
@@ -905,18 +944,138 @@ function lzwEncode(indices, minCodeSize) {
         out.push(cur & 0xff);
     return out;
 }
+/** Median-cut quantisation: split the colour box with the widest channel
+ *  range at its median until 256 boxes; palette = box averages. */
+function medianCutPalette(frames, maxColours = 256) {
+    const totalPx = frames.reduce((n, f) => n + f.width * f.height, 0);
+    const step = Math.max(1, Math.floor(totalPx / 60000));
+    const samples = [];
+    let seen = 0;
+    for (const f of frames) {
+        const d = f.data;
+        for (let i = 0; i < d.length; i += 4) {
+            if (seen++ % step === 0)
+                samples.push([d[i], d[i + 1], d[i + 2]]);
+        }
+    }
+    if (!samples.length)
+        samples.push([0, 0, 0]);
+    const measure = (px) => {
+        let range = -1, ch = 0;
+        for (let c = 0; c < 3; c++) {
+            let lo = 255, hi = 0;
+            for (const p of px) {
+                if (p[c] < lo)
+                    lo = p[c];
+                if (p[c] > hi)
+                    hi = p[c];
+            }
+            if (hi - lo > range) {
+                range = hi - lo;
+                ch = c;
+            }
+        }
+        return { px, range, ch };
+    };
+    const boxes = [measure(samples)];
+    while (boxes.length < maxColours) {
+        let bi = -1, best = 0;
+        boxes.forEach((b, i) => { if (b.px.length > 1 && b.range > best) {
+            best = b.range;
+            bi = i;
+        } });
+        if (bi < 0)
+            break;
+        const box = boxes.splice(bi, 1)[0];
+        box.px.sort((a, b) => a[box.ch] - b[box.ch]);
+        const mid = box.px.length >> 1;
+        boxes.push(measure(box.px.slice(0, mid)), measure(box.px.slice(mid)));
+    }
+    const palette = boxes.map((b) => {
+        const s = [0, 0, 0];
+        for (const p of b.px) {
+            s[0] += p[0];
+            s[1] += p[1];
+            s[2] += p[2];
+        }
+        const n = Math.max(1, b.px.length);
+        return [Math.round(s[0] / n), Math.round(s[1] / n), Math.round(s[2] / n)];
+    });
+    while (palette.length < maxColours)
+        palette.push([0, 0, 0]);
+    return palette;
+}
+/** Map a frame to palette indices with Floyd–Steinberg error diffusion.
+ *  Nearest-colour results are cached on a 5-bit/channel grid for speed. */
+function ditherFrame(frame, palette) {
+    const { width: w, height: h, data: d } = frame;
+    const indices = new Uint8Array(w * h);
+    const cache = new Int16Array(32768).fill(-1);
+    const nearest = (r, g, b) => {
+        const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        const hit = cache[key];
+        if (hit >= 0)
+            return hit;
+        let bestI = 0, bestD = Infinity;
+        for (let i = 0; i < palette.length; i++) {
+            const p = palette[i];
+            // redmean-weighted distance — closer to perceived colour
+            const rm = (r + p[0]) / 2, dr = r - p[0], dg = g - p[1], db = b - p[2];
+            const dist = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db;
+            if (dist < bestD) {
+                bestD = dist;
+                bestI = i;
+            }
+        }
+        cache[key] = bestI;
+        return bestI;
+    };
+    // Two rows of float error (r,g,b per pixel), serpentine scan.
+    let errCur = new Float32Array((w + 2) * 3);
+    let errNext = new Float32Array((w + 2) * 3);
+    for (let y = 0; y < h; y++) {
+        const ltr = y % 2 === 0;
+        const dir = ltr ? 1 : -1;
+        for (let xi = 0; xi < w; xi++) {
+            const x = ltr ? xi : w - 1 - xi;
+            const src = (y * w + x) * 4;
+            const ei = (x + 1) * 3;
+            const r = Math.max(0, Math.min(255, d[src] + errCur[ei]));
+            const g = Math.max(0, Math.min(255, d[src + 1] + errCur[ei + 1]));
+            const b = Math.max(0, Math.min(255, d[src + 2] + errCur[ei + 2]));
+            const idx = nearest(Math.round(r), Math.round(g), Math.round(b));
+            indices[y * w + x] = idx;
+            const p = palette[idx];
+            const er = r - p[0], eg = g - p[1], eb = b - p[2];
+            const spread = (row, xx, f) => {
+                const j = (xx + 1) * 3;
+                row[j] += er * f;
+                row[j + 1] += eg * f;
+                row[j + 2] += eb * f;
+            };
+            spread(errCur, x + dir, 7 / 16);
+            spread(errNext, x - dir, 3 / 16);
+            spread(errNext, x, 5 / 16);
+            spread(errNext, x + dir, 1 / 16);
+        }
+        const tmp = errCur;
+        errCur = errNext;
+        errNext = tmp;
+        errNext.fill(0);
+    }
+    return indices;
+}
 function encodeGif(frames, delayMs = 90) {
     const { width: w, height: h } = frames[0];
+    const palette = medianCutPalette(frames);
     const bytes = [];
     const push = (...b) => bytes.push(...b);
     const pushStr = (s) => { for (const c of s)
         bytes.push(c.charCodeAt(0)); };
     pushStr("GIF89a");
     push(w & 0xff, w >> 8, h & 0xff, h >> 8, 0xf7, 0, 0); // 256-colour global palette
-    for (let i = 0; i < 256; i++) {
-        const r = ((i >> 5) & 7) * 255 / 7, g = ((i >> 2) & 7) * 255 / 7, b = (i & 3) * 255 / 3;
-        push(Math.round(r), Math.round(g), Math.round(b));
-    }
+    for (const [r, g, b] of palette)
+        push(r, g, b);
     // NETSCAPE2.0 looping extension
     push(0x21, 0xff, 11);
     pushStr("NETSCAPE2.0");
@@ -925,12 +1084,7 @@ function encodeGif(frames, delayMs = 90) {
     for (const frame of frames) {
         push(0x21, 0xf9, 4, 0, delay & 0xff, delay >> 8, 0, 0); // graphic control
         push(0x2c, 0, 0, 0, 0, w & 0xff, w >> 8, h & 0xff, h >> 8, 0); // image descriptor
-        const indices = new Uint8Array(w * h);
-        const d = frame.data;
-        for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-            indices[j] = ((d[i] >> 5) << 5) | ((d[i + 1] >> 5) << 2) | (d[i + 2] >> 6);
-        }
-        const compressed = lzwEncode(indices, 8);
+        const compressed = lzwEncode(ditherFrame(frame, palette), 8);
         push(8);
         for (let i = 0; i < compressed.length; i += 255) {
             const chunk = compressed.slice(i, i + 255);
@@ -1146,9 +1300,35 @@ if (galEl) loadData().then(function (d) {
   setList(start);
 });
 
+
+/* Editor fonts: load every EN+BN display family here (the Blogger page
+   body's font link is not rendered). No fake italic on Bangla. */
+function loadEditorFonts() {
+  if (document.getElementById("bw-fonts")) return;
+  var fams = ["Great+Vibes", "Playfair+Display:wght@700;800", "Parisienne",
+    "Cinzel:wght@700", "Dancing+Script:wght@700", "Alex+Brush",
+    "Cormorant+Garamond:wght@700", "Sacramento", "Marcellus", "Caveat:wght@700",
+    "Poppins:wght@300;500;600;800", "Lora:wght@500;600", "Montserrat:wght@500;600",
+    "Jost:wght@500;600", "Nunito:wght@600;700", "Raleway:wght@500;600",
+    "Inter:wght@500;600", "Quicksand:wght@500;600;700", "Work+Sans:wght@400;500;600",
+    "Galada", "Baloo+Da+2:wght@500;600;700;800", "Anek+Bangla:wght@500;600;700;800",
+    "Noto+Serif+Bengali:wght@500;700;800;900", "Hind+Siliguri:wght@400;500;600;700",
+    "Atma:wght@500;600;700", "Mina:wght@400;700", "Tiro+Bangla",
+    "Noto+Sans+Bengali:wght@400;600;700"];
+  var l = document.createElement("link");
+  l.id = "bw-fonts"; l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=" + fams.join("&family=") + "&display=swap";
+  (document.head || document.body).appendChild(l);
+  if (document.fonts && document.fonts.load) {
+    ["400 60px Galada", "800 60px 'Baloo Da 2'", "800 60px 'Anek Bangla'",
+     "900 60px 'Noto Serif Bengali'", "700 60px Atma", "700 60px 'Hind Siliguri'"]
+      .forEach(function (f) { document.fonts.load(f, "শুভ জন্মদিন").catch(function () {}); });
+  }
+}
+
 /* ---- Editor ---- */
 var edEl = document.getElementById("bw-editor");
-if (edEl) loadData().then(function (d) { initEditor(d); });
+if (edEl) { loadEditorFonts(); loadData().then(function (d) { initEditor(d); }); }
 
 function initEditor(d) {
   var params = new URLSearchParams(location.search);
@@ -1211,12 +1391,14 @@ function initEditor(d) {
   msg.addEventListener("input", function () { state.message = msg.value; draw(); });
   field(S.message, msg);
 
-  function chipGroup(labelText, items, isActive, onPick, styleFn) {
+  function chipGroup(labelText, items, isActive, onPick, styleFn, sampleFn) {
     var fs = el("fieldset", "bw-field"); fs.appendChild(el("legend", null, labelText));
     var cr = el("div", "bw-chips"); fs.appendChild(cr); curSec.appendChild(fs);
     items.forEach(function (item) {
-      var b = el("button", "bw-chip" + (isActive(item) ? " bw-chip-active" : ""), item.label);
+      var b = el("button", "bw-chip" + (isActive(item) ? " bw-chip-active" : ""),
+        sampleFn ? null : item.label);
       b.type = "button"; if (styleFn) styleFn(b, item);
+      if (sampleFn) sampleFn(b, item);
       b.addEventListener("click", function () {
         onPick(item);
         cr.querySelectorAll(".bw-chip").forEach(function (x) { x.classList.remove("bw-chip-active"); });
@@ -1230,9 +1412,17 @@ function initEditor(d) {
     function () { return false; },
     function (item) { state.message = item.value; msg.value = item.value; });
   section(S.secStyle);
-  chipGroup(S.font, fontList, function (f) { return f === state.font; },
+  var fontChips = chipGroup(S.font, fontList, function (f) { return f === state.font; },
     function (f) { state.font = f; },
-    function (b, f) { b.style.fontFamily = f.stack; });
+    function (b, f) { b.classList.add("bw-font-chip"); b.style.fontStyle = "normal"; },
+    function (b, f) {
+      var sample = el("span", "bw-font-sample", lang === "bn" ? "শুভ জন্মদিন" : "Happy Birthday");
+      sample.style.fontFamily = f.stack; sample.style.fontWeight = f.weight;
+      sample.style.fontStyle = "normal";
+      b.appendChild(sample);
+      b.appendChild(el("span", "bw-font-label", f.label));
+    });
+  fontChips.classList.add("bw-font-grid");
   chipGroup(S.colour, TEXT_COLORS.map(function (c) { return { label: "", value: c }; }),
     function (c) { return c.value === state.textColor; },
     function (c) { state.textColor = c.value; },
